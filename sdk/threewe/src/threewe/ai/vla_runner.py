@@ -86,7 +86,7 @@ class VLARunner:
 
     @classmethod
     def _load_hailo(cls, path: str) -> VLARunner:
-        """Load a HEF model for Hailo-8L inference."""
+        """Load a HEF model for Hailo NPU inference (hailo8 or hailo10 arch)."""
         from threewe.ai.hailo import HailoRunner
 
         runner = cls(path, "hailo")

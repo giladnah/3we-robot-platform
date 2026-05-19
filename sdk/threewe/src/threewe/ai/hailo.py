@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Hailo-8L NPU inference runner.
+"""Hailo NPU inference runner.
 
-Provides an interface for running VLA/VLM models on the Hailo-8L accelerator
-commonly paired with Raspberry Pi 5 for edge AI inference.
+Provides an interface for running VLA/VLM models on Hailo accelerators
+(Hailo-8 / Hailo-8L / Hailo-10) used for edge AI inference. The same
+HailoRunner targets either device family — the device choice is determined
+by which kernel device node is present on the host and which HEF was
+compiled (hailo8 vs hailo10 hardware arch).
 """
 
 from __future__ import annotations
@@ -14,25 +17,42 @@ import numpy as np
 
 
 def _ensure_hailo_available() -> Any:
-    """Check that the Hailo runtime is installed."""
-    try:
-        import hailo_platform  # type: ignore[import-not-found]
+    """Import the HailoRT Python bindings.
 
-        return hailo_platform
+    The pip *distribution* was renamed from ``hailo_platform`` in HailoRT 4.x
+    to ``hailort`` in HailoRT 5.x, but the *importable module name* is
+    ``hailo_platform`` in both releases (the 5.x wheel still installs a
+    top-level ``hailo_platform`` package). We try ``hailo_platform`` first
+    and fall back to ``hailort`` only as future-proofing in case a later
+    release renames the module too.
+    """
+    try:
+        import hailo_platform as hailo  # type: ignore[import-not-found]
+
+        return hailo
+    except ImportError:
+        pass
+    try:
+        import hailort as hailo  # type: ignore[import-not-found]
+
+        return hailo
     except ImportError as e:
         raise ImportError(
-            "hailo_platform is required for Hailo-8L inference. "
-            "Install the Hailo SDK following: "
-            "https://hailo.ai/developer-zone/documentation/\n"
-            "On Raspberry Pi 5: sudo apt install hailo-all"
+            "HailoRT Python bindings are required for Hailo inference. "
+            "Tried `hailo_platform` (canonical) and `hailort` (defensive) "
+            "without success. Install the Hailo SDK from "
+            "https://hailo.ai/developer-zone/ or, inside the threewe sim "
+            "container, ensure docker/install-hailort.sh ran successfully."
         ) from e
 
 
 class HailoRunner:
-    """Run compiled HEF models on the Hailo-8L NPU.
+    """Run compiled HEF models on a Hailo NPU.
 
     HEF (Hailo Executable Format) files are compiled neural networks
-    optimized for the Hailo-8L architecture.
+    optimized for a specific Hailo hardware arch (``hailo8`` or
+    ``hailo10``). The runner itself is hw-agnostic — the device family
+    is fixed at HEF compile time, not at runtime.
 
     Usage:
         runner = HailoRunner.from_hef("model.hef")
@@ -49,14 +69,14 @@ class HailoRunner:
 
     @classmethod
     def from_hef(cls, hef_path: str, device_id: int = 0) -> HailoRunner:
-        """Load a compiled HEF model for Hailo-8L inference.
+        """Load a compiled HEF model for Hailo inference.
 
         Args:
             hef_path: Path to the .hef model file.
             device_id: Hailo device index (default 0).
 
         Raises:
-            ImportError: If hailo_platform is not installed.
+            ImportError: If neither `hailort` nor `hailo_platform` can be imported.
             FileNotFoundError: If HEF file doesn't exist.
         """
         _ensure_hailo_available()
