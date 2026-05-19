@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+# Compose override — Hailo-8 / Hailo-8L NPU passthrough into the sim + jupyter
+# services from docker-compose.sim.yml.
+#
+# Maps the host's /dev/hailo0 (created by the H8/H8L PCIe driver on the host)
+# into the containers. The H8/H8L driver creates /dev/hailo0.
+#
+# Usage:
+#   docker compose -f docker-compose.sim.yml \
+#                  -f docker-compose.sim.hailo-h8.yml --profile gui up -d
+#
+# Prerequisite: the H8/H8L PCIe driver loaded on the host so /dev/hailo0 exists.
+# For Hailo-10 / Hailo-15 hosts use docker-compose.sim.hailo-h10.yml instead.
+#
+# Note: this PR has not yet validated H8 end-to-end inside the container.
+# The image must also be built with --build-arg HAILO_DEVICE=H8 and an
+# appropriate HAILO_VERSION (e.g. 4.23.0). For multi-process inference on H8
+# the entrypoint must additionally start hailort_service in the background —
+# see docs/hailo_integration.md.
+#
+# To verify inside the container after `up`:
+#   docker exec -it threewe-sim hailortcli fw-control identify
+services:
+  sim:
+    devices:
+      - /dev/hailo0:/dev/hailo0
+
+  jupyter:
+    devices:
+      - /dev/hailo0:/dev/hailo0

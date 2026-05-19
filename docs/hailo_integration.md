@@ -47,9 +47,13 @@ sudo modprobe hailo_pci          # H8 / H8L
 sudo modprobe hailo10_pci        # H10 / H15 — name varies by package
 ls /dev/hailo0 /dev/h1x-0        # at least one should exist
 
-# 2. Build + start the sim with Hailo passthrough
+# 2. Build + start the sim with Hailo passthrough.
+#    Pick the override that matches your hardware family — docker compose
+#    hard-fails if a declared /dev node doesn't exist on the host:
+#      H10 / H15 → docker-compose.sim.hailo-h10.yml  (uses /dev/h1x-0)
+#      H8  / H8L → docker-compose.sim.hailo-h8.yml   (uses /dev/hailo0)
 docker compose -f docker-compose.sim.yml \
-               -f docker-compose.sim.hailo.yml \
+               -f docker-compose.sim.hailo-h10.yml \
                --profile gui up -d --build
 
 # 3. Verify inside the container

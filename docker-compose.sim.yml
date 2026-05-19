@@ -5,9 +5,11 @@
 #   Headless (default):  docker compose -f docker-compose.sim.yml up -d
 #   With browser GUI:    docker compose -f docker-compose.sim.yml --profile gui up -d
 #                        Then open http://localhost:8080 in your browser.
-#   With Hailo NPU:      add -f docker-compose.sim.hailo.yml to either command
-#                        above. Requires the matching Hailo PCIe driver loaded
-#                        on the host so /dev/hailo0 and/or /dev/h1x-0 exist.
+#   With Hailo NPU:      add -f docker-compose.sim.hailo-h10.yml (Hailo-10 /
+#                        Hailo-15) or docker-compose.sim.hailo-h8.yml (Hailo-8
+#                        / Hailo-8L) to either command above. Requires the
+#                        matching Hailo PCIe driver loaded on the host so the
+#                        corresponding /dev node exists.
 
 services:
   sim:
