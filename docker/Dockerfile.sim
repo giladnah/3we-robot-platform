@@ -15,7 +15,27 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-venv \
     git \
     xvfb \
+    curl \
+    jq \
     && rm -rf /var/lib/apt/lists/*
+
+# HailoRT user-space runtime + Python bindings so the perception node can
+# drive the NPU passed through from the host (/dev/hailo0 for H8/H8L,
+# /dev/h1x-0 for H10/H15). The PCIe driver .deb shipped with HailoRT is a
+# host-side kernel module and is intentionally NOT installed here.
+#
+# Override at build time, e.g.:
+#   docker build --build-arg HAILO_DEVICE=H8 --build-arg HAILO_VERSION=4.23.0 \
+#                --build-arg HAILO_ARCH=x86_64 -f docker/Dockerfile.sim .
+#
+# Validated:  HAILO_DEVICE=H10 HAILO_ARCH=x86_64 HAILO_VERSION=5.3.0
+# Wired but unvalidated: H8 × {x86_64, arm64}, H10 × arm64
+ARG HAILO_DEVICE=H10
+ARG HAILO_VERSION=5.3.0
+ARG HAILO_ARCH=x86_64
+COPY docker/install-hailort.sh /tmp/install-hailort.sh
+RUN /tmp/install-hailort.sh -d "${HAILO_DEVICE}" -v "${HAILO_VERSION}" -a "${HAILO_ARCH}" && \
+    rm -f /tmp/install-hailort.sh
 
 # Create workspace
 WORKDIR /opt/threewe

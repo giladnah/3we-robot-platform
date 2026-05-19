@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+# Compose override — adds Hailo NPU device passthrough to the sim and jupyter
+# services from docker-compose.sim.yml.
+#
+# Maps the host's Hailo /dev nodes into the containers so the threewe
+# perception node and Jupyter notebooks can run inference on the NPU.
+#
+#   /dev/hailo0   Hailo-8 / Hailo-8L (hailo_pci driver)
+#   /dev/h1x-0    Hailo-10 / Hailo-15 family
+#
+# Both nodes are listed. docker compose will refuse to start a service when
+# any of its declared devices is missing on the host, so:
+#   - load the matching kernel driver on the host before `up`, OR
+#   - delete the line for the device family you don't have.
+#
+# Usage:
+#   docker compose -f docker-compose.sim.yml -f docker-compose.sim.hailo.yml up -d
+#   docker compose -f docker-compose.sim.yml -f docker-compose.sim.hailo.yml \
+#                  --profile gui up -d
+#
+# To verify inside the container:
+#   docker exec -it threewe-sim hailortcli fw-control identify
+services:
+  sim:
+    devices:
+      - /dev/hailo0:/dev/hailo0
+      - /dev/h1x-0:/dev/h1x-0
+
+  jupyter:
+    devices:
+      - /dev/hailo0:/dev/hailo0
+      - /dev/h1x-0:/dev/h1x-0
